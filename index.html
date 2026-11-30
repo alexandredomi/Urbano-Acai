@@ -153,6 +153,19 @@
         <div class="cart-details" id="cartDetails">
           <div class="summary-top"><p>ITENS DA SACOLA</p><button class="close-cart" id="closeCart" type="button" aria-label="Fechar sacola">×</button></div>
           <div class="cart-items" id="cartItems"></div>
+          <div class="coupon-box">
+            <label for="couponCode">Cupom de desconto</label>
+            <div class="coupon-row">
+              <input id="couponCode" type="text" maxlength="20" autocomplete="off" placeholder="Digite o código">
+              <button id="applyCoupon" type="button">Aplicar</button>
+            </div>
+            <p class="coupon-message" id="couponMessage" aria-live="polite"></p>
+            <div class="cart-totals" id="cartTotals" hidden>
+              <div><span>Subtotal</span><strong id="cartSubtotal">R$ 0,00</strong></div>
+              <div class="discount-row"><span id="discountLabel">Desconto</span><strong id="cartDiscount">- R$ 0,00</strong></div>
+              <div class="cart-final-total"><span>Total</span><strong id="cartFinalTotal">R$ 0,00</strong></div>
+            </div>
+          </div>
           <p class="pickup-note">Escolha entrega ou retirada e a forma de pagamento antes de finalizar.</p>
           <button class="whatsapp" data-send-order id="sendOrder" type="button">Finalizar pedido no WhatsApp <span>↗</span></button>
         </div>

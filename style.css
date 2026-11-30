@@ -743,8 +743,9 @@ button { -webkit-tap-highlight-color: transparent; }
 
 .expanded .cart-details { display: block; }
 
+.summary.expanded .cart-bar { padding-right: 44px; }
+
 .summary-top {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -761,8 +762,9 @@ button { -webkit-tap-highlight-color: transparent; }
 
 .close-cart {
   position: absolute;
-  top: 6px;
-  right: 0;
+  top: 8px;
+  right: 12px;
+  z-index: 1;
   border: 0;
   color: #7c3287;
   background: transparent;
@@ -811,6 +813,93 @@ button { -webkit-tap-highlight-color: transparent; }
 
 .quantity button { width: 25px; height: 25px; font-size: 17px; }
 .quantity span { width: 23px; font-size: 12px; font-weight: 700; text-align: center; }
+
+.coupon-box {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.coupon-box > label {
+  display: block;
+  margin-bottom: 6px;
+  color: #604166;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.coupon-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+}
+
+.coupon-row input {
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #ddd2e0;
+  border-radius: 6px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  text-transform: uppercase;
+}
+
+.coupon-row input:focus {
+  border-color: var(--purple);
+  outline: none;
+}
+
+.coupon-row button {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  background: var(--purple);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.coupon-message {
+  min-height: 15px;
+  margin: 5px 0 0;
+  color: #b23b55;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.coupon-message.success {
+  color: #3b7d4b;
+}
+
+.cart-totals {
+  display: grid;
+  gap: 4px;
+  margin-top: 7px;
+  color: #756779;
+  font-size: 12px;
+}
+
+.cart-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cart-totals .discount-row,
+.cart-totals .cart-final-total {
+  color: #3b7d4b;
+  font-weight: 800;
+}
+
+.cart-totals .cart-final-total {
+  padding-top: 5px;
+  border-top: 1px dashed var(--line);
+  color: var(--purple);
+  font-size: 14px;
+}
 
 .whatsapp {
   width: 100%;

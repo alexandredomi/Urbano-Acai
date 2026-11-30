@@ -30,8 +30,18 @@ const included = ['Amendoim triturado','Banana','Bis branco','Bis ao leite','Lei
 const extras = [{name:'Chocoball',price:2.99},{name:'Confete',price:2.99},{name:'Stikadinho',price:3.99},{name:'Ovomaltine',price:3.99},{name:'Ouro Branco',price:4.99},{name:'Creme Bueno',price:4.99},{name:'Creme Leitinho',price:4.99},{name:'Creme Avelã',price:4.99},{name:'Creme de Amendoim',price:4.99}];
 const CART_STORAGE_KEY = 'acai-urbano-sacola';
 let selectedSize=null, selectedIncluded=[], selectedExtras=[], cart=[];
+let appliedCoupon=null;
+const VALID_COUPONS = { MANU10: 10 };
 try { cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY)) || []; } catch { cart = []; }
 const money=value=>value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function calculateCartTotals(){
+  const subtotal=cart.reduce((sum,item)=>sum+item.price*item.qty,0);
+  const discount=appliedCoupon
+    ? Math.round(subtotal*VALID_COUPONS[appliedCoupon]) / 100
+    : 0;
+  const total=Math.round((subtotal-discount)*100)/100;
+  return {subtotal, discount, total};
+}
 const sizeRoot=document.querySelector('#sizes'),includedRoot=document.querySelector('#included'),extrasRoot=document.querySelector('#extras');
 const pickupStoreInput=document.querySelector('#pickupStore');
 const deliveryOptionInput=document.querySelector('#deliveryOption');
@@ -146,11 +156,16 @@ function renderCart(){
   persistCart();
   const root=document.querySelector('#cartItems');
   const count=cart.reduce((sum,item)=>sum+item.qty,0);
-  const total=cart.reduce((sum,item)=>sum+item.price*item.qty,0);
+  const totals=calculateCartTotals();
   const quickButton=document.querySelector('#sendOrderQuick');
   const expandedButton=document.querySelector('#sendOrder');
   document.querySelector('#cartCount').textContent=count;
-  document.querySelector('#cartTotal').textContent=money(total);
+  document.querySelector('#cartTotal').textContent=money(totals.total);
+  document.querySelector('#cartSubtotal').textContent=money(totals.subtotal);
+  document.querySelector('#cartDiscount').textContent=`- ${money(totals.discount)}`;
+  document.querySelector('#cartFinalTotal').textContent=money(totals.total);
+  document.querySelector('#discountLabel').textContent=appliedCoupon ? `Desconto (${appliedCoupon})` : 'Desconto';
+  document.querySelector('#cartTotals').hidden=!appliedCoupon||!cart.length;
   const disabled=!cart.length;
   quickButton.disabled=disabled;
   expandedButton.disabled=disabled;
@@ -205,6 +220,33 @@ function validatePayment(){
 }
 document.querySelector('#addToCart').onclick=event=>{event.stopPropagation();const order=currentOrder();if(!order){showToast('Escolha o tamanho do seu açaí primeiro.','error');return}if(!validateFulfillment())return;cart.push(order);renderCart();resetBuilder();toggleCart(false);showToast('Açaí adicionado à sua sacola!','success')};
 document.querySelector('#cartItems').onclick=event=>{const button=event.target.closest('button[data-id]');if(!button)return;event.stopPropagation();const item=cart.find(x=>x.id===button.dataset.id);if(!item)return;if(button.classList.contains('remove'))cart=cart.filter(x=>x.id!==item.id);else if(button.dataset.action==='plus')item.qty++;else if(button.dataset.action==='minus')item.qty>1?item.qty--:cart=cart.filter(x=>x.id!==item.id);renderCart()};
+function applyCoupon(){
+  const input=document.querySelector('#couponCode');
+  const message=document.querySelector('#couponMessage');
+  const code=input.value.trim().toUpperCase();
+  if(!code){
+    appliedCoupon=null;
+    message.textContent='Digite um cupom para aplicar.';
+    message.classList.remove('success');
+  }else if(VALID_COUPONS[code]){
+    appliedCoupon=code;
+    message.textContent=`Cupom ${code} aplicado: ${VALID_COUPONS[code]}% de desconto!`;
+    message.classList.add('success');
+  }else{
+    appliedCoupon=null;
+    message.textContent='Cupom inválido. Confira o código digitado.';
+    message.classList.remove('success');
+  }
+  input.value=code;
+  renderCart();
+}
+document.querySelector('#applyCoupon').onclick=applyCoupon;
+document.querySelector('#couponCode').onkeydown=event=>{
+  if(event.key==='Enter'){
+    event.preventDefault();
+    applyCoupon();
+  }
+};
 function showToast(message,type='error'){
   const toast=document.querySelector('#toast');
   const toastText=toast.querySelector('span');
@@ -225,7 +267,10 @@ function handleSendOrder(){
   if(!validateFulfillment()||!validatePayment())return;
 
   const now=new Date();
-  const total=cart.reduce((sum,item)=>sum+item.price*item.qty,0);
+  const cartTotals=calculateCartTotals();
+  const total=cartTotals.subtotal;
+  const finalTotal=cartTotals.total;
+  const discount=cartTotals.discount;
   const quantity=cart.reduce((sum,item)=>sum+item.qty,0);
   const orderCode=`${String(now.getDate()).padStart(2,'0')}${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getTime()).slice(-4)}`;
   const date=now.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
@@ -249,9 +294,12 @@ function handleSendOrder(){
   const destination=isDelivery
     ? `ENDEREÇO DE ENTREGA: ${address}`
     : 'RETIRADA NO LOCAL: Clóvis Beviláqua, 451 - Simões Lopes, Pelotas/RS';
+  const discountLine=appliedCoupon
+    ? `DESCONTO (${appliedCoupon} — ${VALID_COUPONS[appliedCoupon]}%): - ${money(discount)}\n`
+    : '';
   const totals=isDelivery
-    ? `SUBTOTAL DOS PRODUTOS: ${money(total)}\nTAXA DE ENTREGA: A CONSULTAR\nTOTAL FINAL: A CONFIRMAR PELO WHATSAPP`
-    : `TOTAL: ${money(total)}`;
+    ? `SUBTOTAL DOS PRODUTOS: ${money(total)}\n${discountLine}${appliedCoupon?'SUBTOTAL COM DESCONTO: '+money(finalTotal)+'\n':''}TAXA DE ENTREGA: A CONSULTAR\nTOTAL FINAL: A CONFIRMAR PELO WHATSAPP`
+    : `SUBTOTAL DOS PRODUTOS: ${money(total)}\n${discountLine}TOTAL: ${money(finalTotal)}`;
   const paymentFollowUp=paymentMethodInput.value==='pix'
     ? 'Após confirmar o total, enviar a chave PIX pelo WhatsApp.'
     : 'A loja confirmará o pedido pelo WhatsApp.';
@@ -267,6 +315,11 @@ function handleSendOrder(){
   paymentMethodInput.value='';
   cashChangeChoiceInput.value='';
   cashChangeAmountInput.value='';
+  appliedCoupon=null;
+  document.querySelector('#couponCode').value='';
+  const couponMessage=document.querySelector('#couponMessage');
+  couponMessage.textContent='';
+  couponMessage.classList.remove('success');
   updateFulfillmentFields();
   updatePaymentFields();
   renderCart();
