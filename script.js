@@ -259,8 +259,16 @@ function showToast(message,type='error'){
     toast.classList.remove('show');
   },6000);
 }
-function toggleCart(force){const summary=document.querySelector('.summary'),open=typeof force==='boolean'?force:!summary.classList.contains('expanded');summary.classList.toggle('expanded',open);document.querySelector('#cartToggle').setAttribute('aria-expanded',open)}
-document.querySelector('#cartToggle').onclick=()=>toggleCart();document.querySelector('#closeCart').onclick=()=>toggleCart(false);
+function toggleCart(force){const summary=document.querySelector('.summary'),open=typeof force==='boolean'?force:!summary.classList.contains('expanded');summary.classList.toggle('expanded',open);const toggle=document.querySelector('#cartToggle');toggle.setAttribute('aria-expanded',open);toggle.setAttribute('aria-label',open?'Fechar sacola':'Abrir sacola')}
+document.querySelector('#cartToggle').onclick=event=>{
+  if(event.target.closest('button')) return;
+  toggleCart();
+};
+document.querySelector('#cartToggle').onkeydown=event=>{
+  if(event.target!==event.currentTarget)return;
+  if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCart()}
+};
+document.querySelector('#closeCart').onclick=()=>toggleCart(false);
 document.addEventListener('click',event=>{const summary=document.querySelector('.summary');if(summary.classList.contains('expanded')&&!summary.contains(event.target))toggleCart(false)});
 function handleSendOrder(){
   if(!cart.length){showToast('Sua sacola está vazia.','error');return}
@@ -361,7 +369,10 @@ document.addEventListener('keydown',event=>{
 
 ['#sendOrder', '#sendOrderQuick'].forEach(selector => {
   const button=document.querySelector(selector);
-  if(button) button.onclick=handleSendOrder;
+  if(button) button.onclick=event=>{
+    event.stopPropagation();
+    handleSendOrder();
+  };
 });
 updateFulfillmentFields();
 updatePaymentFields();

@@ -128,10 +128,15 @@
       </div>
 
       <aside class="summary" aria-live="polite">
-        <div class="cart-bar" id="cartToggle" role="button" tabindex="0" aria-expanded="false">
+        <span class="cart-open-float" aria-hidden="true">
+          <span>Toque para abrir</span>
+        </span>
+        <div class="cart-bar" id="cartToggle" role="button" tabindex="0" aria-expanded="false" aria-label="Abrir sacola">
           <span class="cart-bar-title">
-            <img class="cart-icon" src="img/sacola-de-compras.png" alt="Sacola de compras">
-            Minha sacola <b id="cartCount">0</b>
+            <span class="cart-icon-wrap" aria-hidden="true">
+              <img class="cart-icon" src="img/sacola-de-compras.png" alt="">
+            </span>
+            <span class="cart-name">Ver sacola <b id="cartCount">0</b></span>
           </span>
 
           <div class="cart-summary-meta">
