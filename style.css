@@ -733,7 +733,7 @@ button { -webkit-tap-highlight-color: transparent; }
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 18px;
+  padding: 14px 22px;
   border: 0;
   border-radius: 999px;
   color: #fff;
@@ -741,7 +741,7 @@ button { -webkit-tap-highlight-color: transparent; }
   box-shadow: 0 6px 18px #3d0a4659;
   cursor: pointer;
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 800;
   white-space: nowrap;
   transition: transform .2s, background .2s;
@@ -902,12 +902,14 @@ button { -webkit-tap-highlight-color: transparent; }
 .cart-total-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 5px 10px;
   border: 1px solid #f1dff2;
   border-radius: 999px;
   background: #faf3fc;
   color: var(--purple);
+  text-align: center;
 }
 
 .cart-total-pill small {
@@ -1289,14 +1291,14 @@ footer p { margin: 0; color: #d9c8dc; font-size: 12px; }
   .next-step-floating {
     right: 12px;
     bottom: calc(82px + env(safe-area-inset-bottom, 0px));
-    gap: 5px;
-    padding: 8px 10px;
-    font-size: 12px;
+    gap: 6px;
+    padding: 10px 14px;
+    font-size: 14px;
   }
 
   .cart-total-pill {
     display: grid;
-    justify-items: end;
+    justify-items: center;
     gap: 2px;
     min-width: 92px;
     padding: 5px 9px;
