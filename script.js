@@ -32,7 +32,7 @@ const DEFAULT_MENU_IMAGE='img/sem-imagem.svg';
 const CART_STORAGE_KEY = 'acai-urbano-sacola';
 let selectedSize=null, selectedIncluded=[], selectedExtras=[], cart=[];
 let appliedCoupon=null;
-const VALID_COUPONS = { MANU10: 10 };
+const VALID_COUPONS = { MANU10: 10, LARA10: 10, CRIS10: 10 };
 try { cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY)) || []; } catch { cart = []; }
 const money=value=>value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function calculateCartTotals(){
