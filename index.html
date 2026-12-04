@@ -70,7 +70,25 @@
         </section>
 
         <section class="step">
-          <div class="step-heading"><span>4</span><div><h3>Entrega ou retirada?</h3><p>Na entrega, consultamos a taxa e confirmamos o total pelo WhatsApp.</p></div></div>
+          <div class="step-heading"><span>4</span><div><h3>Colher e guardanapo</h3><p>Escolha se quer colher e, se desejar, adicione um conjunto extra.</p></div></div>
+          <div class="pickup-options cutlery-options">
+            <label class="pickup-option" for="spoonYes">
+              <input id="spoonYes" name="spoonChoice" type="radio" value="yes" checked>
+              <span>Com colher grátis</span>
+            </label>
+            <label class="pickup-option" for="spoonNo">
+              <input id="spoonNo" name="spoonChoice" type="radio" value="no">
+              <span>Sem colher</span>
+            </label>
+            <label class="pickup-option cutlery-bundle" for="extraCutlery">
+              <input id="extraCutlery" type="checkbox">
+              <span>Colher + guardanapo extra <b>+ R$ 1,00</b></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="step">
+          <div class="step-heading"><span>5</span><div><h3>Entrega ou retirada?</h3><p>Na entrega, consultamos a taxa e confirmamos o total pelo WhatsApp.</p></div></div>
           <div class="pickup-options">
             <label class="pickup-option" for="pickupStore">
               <input id="pickupStore" name="fulfillment" type="radio" value="pickup">

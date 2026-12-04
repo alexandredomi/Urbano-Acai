@@ -25,9 +25,10 @@ function updateBusinessStatus(){
 }
 updateBusinessStatus();
 setInterval(updateBusinessStatus,60000);
-const sizes = [{name:'Pequeno',detail:'150 ml',price:12},{name:'Médio',detail:'300 ml',price:17},{name:'Grande',detail:'500 ml',price:25}];
-const included = ['Amendoim triturado','Banana','Bis branco','Bis ao leite','Leite em pó','Farofa de paçoca','Granola','Leite condensado','Creme cookies and cream'];
-const extras = [{name:'Chocoball',price:2.99},{name:'Confete',price:2.99},{name:'Stikadinho',price:3.99},{name:'Ovomaltine',price:3.99},{name:'Ouro Branco',price:4.99},{name:'Creme Bueno',price:4.99},{name:'Creme Leitinho',price:4.99},{name:'Creme Avelã',price:4.99},{name:'Creme de Amendoim',price:4.99}];
+const sizes = [{name:'150 ml',detail:'150 ml',price:12,includedLimit:2,image:'img/tamanhos/150ml.jpg'},{name:'300 ml',detail:'300 ml',price:17,includedLimit:3,image:'img/tamanhos/300ml.jpg'},{name:'500 ml',detail:'500 ml',price:25,includedLimit:3,image:'img/tamanhos/500ml.jpg'},{name:'700 ml',detail:'700 ml',price:32,includedLimit:4,image:'img/tamanhos/700ml.jpg'},{name:'1,1 L',detail:'1,1 L',price:45,includedLimit:6,image:'img/tamanhos/1-1l.jpg'}];
+const included = [{name:'Amendoim triturado',image:'img/complementos/amendoim-triturado.jpg'},{name:'Banana',image:'img/complementos/banana.jpg'},{name:'Bis ao leite',image:'img/complementos/bis-ao-leite.jpg'},{name:'Bis branco',image:'img/complementos/bis-branco.jpg'},{name:'Creme cookies and cream',image:'img/complementos/creme-cookies-and-cream.jpg'},{name:'Farofa de paçoca',image:'img/complementos/farofa-de-pacoca.jpg'},{name:'Granola',image:'img/complementos/granola.jpg'},{name:'Leite condensado',image:'img/complementos/leite-condensado.jpg'},{name:'Leite em pó',image:'img/complementos/leite-em-po.jpg'}];
+const extras = [{name:'Chocoball',price:2.99,image:'img/complementos/chocoball.jpg'},{name:'Confete',price:2.99,image:'img/complementos/confete.jpg'},{name:'Creme Avelã',price:4.99,image:'img/complementos/creme-avela.jpg'},{name:'Creme Bueno',price:4.99,image:'img/complementos/creme-bueno.jpg'},{name:'Creme de Amendoim',price:4.99,image:'img/complementos/creme-de-amendoim.jpg'},{name:'Creme Leitinho',price:4.99,image:'img/complementos/creme-leitinho.jpg'},{name:'Ouro Branco',price:4.99,image:'img/complementos/ouro-branco.jpg'},{name:'Ovomaltine',price:3.99,image:'img/complementos/ovomaltine.jpg'},{name:'Stikadinho',price:3.99,image:'img/complementos/stikadinho.jpg'}];
+const DEFAULT_MENU_IMAGE='img/sem-imagem.svg';
 const CART_STORAGE_KEY = 'acai-urbano-sacola';
 let selectedSize=null, selectedIncluded=[], selectedExtras=[], cart=[];
 let appliedCoupon=null;
@@ -52,6 +53,18 @@ const cashChangeFields=document.querySelector('#cashChangeFields');
 const cashChangeChoiceInput=document.querySelector('#cashChangeChoice');
 const cashChangeAmountField=document.querySelector('#cashChangeAmountField');
 const cashChangeAmountInput=document.querySelector('#cashChangeAmount');
+const spoonYesInput=document.querySelector('#spoonYes');
+const spoonNoInput=document.querySelector('#spoonNo');
+const extraCutleryInput=document.querySelector('#extraCutlery');
+const EXTRA_CUTLERY_PRICE=1;
+function createMenuImage(source,className){
+  const image=document.createElement('img');
+  image.className=className;
+  image.alt='';
+  image.src=source||DEFAULT_MENU_IMAGE;
+  image.onerror=()=>{image.onerror=null;image.src=DEFAULT_MENU_IMAGE};
+  return image;
+}
 function updateFulfillmentFields(){
   const isDelivery=deliveryOptionInput.checked;
   deliveryFields.hidden=!isDelivery;
@@ -71,21 +84,33 @@ paymentMethodInput.addEventListener('change',updatePaymentFields);
 cashChangeChoiceInput.addEventListener('change',updatePaymentFields);
 function syncIncludedOptions(){
   [...includedRoot.children].forEach(button=>{
-    const name=button.querySelector('span').textContent;
+    const name=button.dataset.name;
     button.classList.toggle('active',selectedIncluded.includes(name));
   });
 }
 function getIncludedLimit(){
   if(selectedSize===null) return 3;
-  return sizes[selectedSize].name === 'Pequeno' ? 2 : 3;
+  return sizes[selectedSize].includedLimit ?? (sizes[selectedSize].name === 'Pequeno' ? 2 : 3);
 }
 
-sizes.forEach((size,i)=>{const button=document.createElement('button');button.type='button';button.className='size-card';button.innerHTML=`<strong>${size.name}</strong><span>${size.detail}</span><b>${money(size.price)}</b>`;button.onclick=()=>{selectedSize=i;const limit=getIncludedLimit();if(selectedIncluded.length>limit){selectedIncluded=selectedIncluded.slice(0,limit);syncIncludedOptions()};[...sizeRoot.children].forEach(x=>x.classList.remove('active'));button.classList.add('active');updateSelectionInfo()};sizeRoot.append(button)});
+sizes.forEach((size,i)=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='size-card';
+  button.append(createMenuImage(size.image,'menu-illustration size-illustration'));
+  const name=document.createElement('strong');
+  name.textContent=size.name;
+  const price=document.createElement('b');
+  price.textContent=money(size.price);
+  button.append(name,price);
+  button.onclick=()=>{selectedSize=i;const limit=getIncludedLimit();if(selectedIncluded.length>limit){selectedIncluded=selectedIncluded.slice(0,limit);syncIncludedOptions()};[...sizeRoot.children].forEach(x=>x.classList.remove('active'));button.classList.add('active');updateSelectionInfo()};
+  sizeRoot.append(button);
+});
 function calculateCurrentTotal(){
   if(selectedSize===null) return 0;
   const size=sizes[selectedSize];
   const selectedExtraData=extras.filter(item=>selectedExtras.includes(item.name));
-  return size.price + selectedExtraData.reduce((sum,item)=>sum+item.price,0);
+  return size.price + selectedExtraData.reduce((sum,item)=>sum+item.price,0) + (extraCutleryInput.checked?EXTRA_CUTLERY_PRICE:0);
 }
 function updateSelectionInfo(){
   const includedLimit=getIncludedLimit();
@@ -94,13 +119,33 @@ function updateSelectionInfo(){
   document.querySelector('#currentTotal').textContent=money(calculateCurrentTotal());
   document.querySelector('#addToCart').disabled=selectedSize===null;
 }
+spoonYesInput.addEventListener('change',updateSelectionInfo);
+spoonNoInput.addEventListener('change',updateSelectionInfo);
+extraCutleryInput.addEventListener('change',updateSelectionInfo);
 function addOption(root,item,type){
-  const name=typeof item==='string'?item:item.name,
-        price=typeof item==='string'?null:item.price;
+  const name=item.name,
+        price=item.price;
   const button=document.createElement('button');
   button.type='button';
   button.className='option';
-  button.innerHTML=`<span>${name}</span>${price?`<small>+ ${money(price)}</small>`:''}<i class="check">✓</i>`;
+  button.dataset.name=name;
+  const main=document.createElement('span');
+  main.className='option-main';
+  main.append(createMenuImage(item.image,'menu-illustration option-illustration'));
+  const label=document.createElement('span');
+  label.className='option-name';
+  label.textContent=name;
+  main.append(label);
+  button.append(main);
+  if(price){
+    const priceLabel=document.createElement('small');
+    priceLabel.textContent=`+ ${money(price)}`;
+    button.append(priceLabel);
+  }
+  const check=document.createElement('i');
+  check.className='check';
+  check.textContent='✓';
+  button.append(check);
 
   button.onclick=()=>{
     const array=type==='included'?selectedIncluded:selectedExtras;
@@ -113,7 +158,7 @@ function addOption(root,item,type){
       }else{
         const limit=getIncludedLimit();
         if(array.length>=limit){
-          showToast(limit===2?'Açaí pequeno aceita até 2 complementos grátis.':'Você pode escolher até 3 complementos grátis.','error');
+          showToast(`Você pode escolher até ${limit} complementos grátis neste tamanho.`,'error');
           return;
         }
         array.push(name);
@@ -146,9 +191,11 @@ function currentOrder(){
     detail: size.detail,
     included: [...selectedIncluded],
     extras: selectedExtraData,
+    spoon: spoonYesInput.checked,
+    extraCutlery: extraCutleryInput.checked,
     note: document.querySelector('#notes').value.trim(),
     qty: 1,
-    price: size.price + selectedExtraData.reduce((sum,item)=>sum+item.price,0)
+    price: calculateCurrentTotal()
   };
 }
 function persistCart(){try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify(cart))}catch{}}
@@ -173,12 +220,15 @@ function renderCart(){
     root.innerHTML='<p class="empty">Sua sacola está vazia.<br>Monte um açaí e adicione aqui.</p>';
     return;
   }
-  root.innerHTML=cart.map(item=>`<article class="cart-item"><div class="cart-item-head"><div><strong>${item.name}</strong><small>${item.detail}</small></div><button class="remove" data-id="${item.id}" aria-label="Remover">×</button></div><p>${item.included.length?item.included.join(', '):'Sem complementos'}${item.extras.length?`<br><b>Extras:</b> ${item.extras.map(extra=>extra.name).join(', ')}`:''}${item.note?`<br><b>Obs.:</b> ${item.note}`:''}</p><div class="cart-bottom"><div class="quantity"><button data-action="minus" data-id="${item.id}" aria-label="Diminuir">−</button><span>${item.qty}</span><button data-action="plus" data-id="${item.id}" aria-label="Aumentar">+</button></div><strong>${money(item.price*item.qty)}</strong></div></article>`).join('');
+  root.innerHTML=cart.map(item=>`<article class="cart-item"><div class="cart-item-head"><div><strong>${item.name}</strong><small>${item.detail}</small></div><button class="remove" data-id="${item.id}" aria-label="Remover">×</button></div><p>${item.included.length?item.included.join(', '):'Sem complementos'}${item.extras.length?`<br><b>Extras:</b> ${item.extras.map(extra=>extra.name).join(', ')}`:''}${typeof item.spoon==='boolean'?`<br><b>Colher:</b> ${item.spoon?'Sim':'Não'}`:''}${item.extraCutlery?`<br><b>Extra:</b> Colher + guardanapo (${money(EXTRA_CUTLERY_PRICE)})`:''}${item.note?`<br><b>Obs.:</b> ${item.note}`:''}</p><div class="cart-bottom"><div class="quantity"><button data-action="minus" data-id="${item.id}" aria-label="Diminuir">−</button><span>${item.qty}</span><button data-action="plus" data-id="${item.id}" aria-label="Aumentar">+</button></div><strong>${money(item.price*item.qty)}</strong></div></article>`).join('');
 }
 function resetBuilder(){
   selectedSize=null;
   selectedIncluded=[];
   selectedExtras=[];
+  spoonYesInput.checked=true;
+  spoonNoInput.checked=false;
+  extraCutleryInput.checked=false;
   [...sizeRoot.children,...includedRoot.children,...extrasRoot.children].forEach(button=>button.classList.remove('active'));
   document.querySelector('#notes').value='';
   updateSelectionInfo();
@@ -289,6 +339,8 @@ function handleSendOrder(){
       `   ${item.detail}`,
       item.included.length?`   GRÁTIS: ${item.included.join(', ')}`:'',
       item.extras.length?`   EXTRAS: ${item.extras.map(x=>x.name).join(', ')}`:'',
+      typeof item.spoon==='boolean'?`   COLHER: ${item.spoon?'SIM':'NÃO'}`:'',
+      item.extraCutlery?`   EXTRA: COLHER + GUARDANAPO (${money(EXTRA_CUTLERY_PRICE)})`:'',
       item.note?`   OBS: ${item.note}`:''
     ].filter(Boolean);
     return details.join('\n');

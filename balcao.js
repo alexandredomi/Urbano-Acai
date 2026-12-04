@@ -1,15 +1,17 @@
 const CATALOG_KEY = 'acai-urbano-catalogo';
 const defaultCatalog = {
   sizes: [
-  { name: 'Pequeno', detail: '150 ml', price: 12 },
-  { name: 'Médio', detail: '300 ml', price: 17 },
-  { name: 'Grande', detail: '500 ml', price: 25 }
+  { name: '150 ml', detail: '150 ml', price: 12, includedLimit: 2 },
+  { name: '300 ml', detail: '300 ml', price: 17, includedLimit: 3 },
+  { name: '500 ml', detail: '500 ml', price: 25, includedLimit: 3 },
+  { name: '700 ml', detail: '700 ml', price: 32, includedLimit: 4 },
+  { name: '1,1 L', detail: '1,1 L', price: 45, includedLimit: 6 }
   ],
-  included: ['Amendoim triturado', 'Banana', 'Bis branco', 'Bis ao leite', 'Leite em pó', 'Farofa de paçoca', 'Granola', 'Leite condensado', 'Creme cookies and cream'],
+  included: ['Amendoim triturado', 'Banana', 'Bis ao leite', 'Bis branco', 'Creme cookies and cream', 'Farofa de paçoca', 'Granola', 'Leite condensado', 'Leite em pó'],
   extras: [
-  { name: 'Chocoball', price: 2.99 }, { name: 'Confete', price: 2.99 }, { name: 'Stikadinho', price: 3.99 },
-  { name: 'Ovomaltine', price: 3.99 }, { name: 'Ouro Branco', price: 4.99 }, { name: 'Creme Bueno', price: 4.99 },
-  { name: 'Creme Leitinho', price: 4.99 }, { name: 'Creme Avelã', price: 4.99 }, { name: 'Creme de Amendoim', price: 4.99 }
+  { name: 'Chocoball', price: 2.99 }, { name: 'Confete', price: 2.99 }, { name: 'Creme Avelã', price: 4.99 },
+  { name: 'Creme Bueno', price: 4.99 }, { name: 'Creme de Amendoim', price: 4.99 }, { name: 'Creme Leitinho', price: 4.99 },
+  { name: 'Ouro Branco', price: 4.99 }, { name: 'Ovomaltine', price: 3.99 }, { name: 'Stikadinho', price: 3.99 }
   ]
 };
 let catalog = defaultCatalog;
@@ -32,7 +34,7 @@ const sizesRoot = $('#sizes');
 const includedRoot = $('#included');
 const extrasRoot = $('#extras');
 
-function getIncludedLimit() { return selectedSize === null || sizes[selectedSize].name !== 'Pequeno' ? 3 : 2; }
+function getIncludedLimit() { return selectedSize === null ? 3 : sizes[selectedSize].includedLimit ?? (sizes[selectedSize].name === 'Pequeno' ? 2 : 3); }
 function currentItemTotal() {
   if (selectedSize === null) return 0;
   return sizes[selectedSize].price + extras.filter(item => selectedExtras.includes(item.name)).reduce((sum, item) => sum + item.price, 0);
@@ -68,7 +70,7 @@ function renderOptions() {
   sizes.forEach((size, index) => {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'size-card';
-    button.innerHTML = `<strong>${size.name}</strong><span>${size.detail}</span><b>${money(size.price)}</b>`;
+    button.innerHTML = `<strong>${size.name}</strong><b>${money(size.price)}</b>`;
     button.onclick = () => { selectedSize = index; if (selectedIncluded.length > getIncludedLimit()) selectedIncluded = selectedIncluded.slice(0, getIncludedLimit()); updateBuilder(); };
     sizesRoot.append(button);
   });
