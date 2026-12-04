@@ -576,7 +576,6 @@ button { -webkit-tap-highlight-color: transparent; }
   width: 100%;
   height: 100%;
   object-fit: contain;
-  transform: scaleX(2.4);
 }
 
 .cutlery-option input {
