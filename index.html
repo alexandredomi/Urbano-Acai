@@ -59,26 +59,34 @@
           <div class="size-options" id="sizes"></div>
         </section>
 
-        <section class="step">
+        <section class="step" id="includedStep">
           <div class="step-heading"><span>2</span><div><h3>Complementos</h3><p>Grátis · escolha até <b id="includedCount">0/3</b></p></div></div>
           <div class="options-grid" id="included"></div>
         </section>
 
-        <section class="step">
+        <section class="step" id="extrasStep">
           <div class="step-heading"><span>3</span><div><h3>Extras</h3><p>Opcionais · escolha quantos desejar <b id="extrasCount">0/3</b></p></div></div>
           <div class="options-grid" id="extras"></div>
         </section>
 
-        <section class="step">
-          <div class="step-heading"><span>4</span><div><h3>Colher e guardanapo</h3><p>Escolha se quer colher e, se desejar, adicione um conjunto extra.</p></div></div>
+        <section class="step" id="cutleryStep">
+          <div class="step-heading"><span>4</span><div><h3>Colher e guardanapo</h3><p>Informe se deseja colher. Se quiser, adicione um conjunto extra.</p></div></div>
           <div class="pickup-options cutlery-options">
-            <label class="pickup-option" for="spoonYes">
-              <input id="spoonYes" name="spoonChoice" type="radio" value="yes" checked>
+            <label class="pickup-option cutlery-option" for="spoonYes">
+              <input id="spoonYes" name="spoonChoice" type="radio" value="yes" required>
+              <span class="cutlery-image" aria-hidden="true">
+                <img class="menu-illustration" src="img/complementos/COLHER.jpeg" alt="">
+              </span>
               <span>Com colher grátis</span>
+              <i class="check" aria-hidden="true">✓</i>
             </label>
-            <label class="pickup-option" for="spoonNo">
+            <label class="pickup-option cutlery-option" for="spoonNo">
               <input id="spoonNo" name="spoonChoice" type="radio" value="no">
+              <span class="cutlery-image" aria-hidden="true">
+                <img class="menu-illustration" src="img/complementos/COLHER.jpeg" alt="">
+              </span>
               <span>Sem colher</span>
+              <i class="check" aria-hidden="true">✓</i>
             </label>
             <label class="pickup-option cutlery-bundle" for="extraCutlery">
               <input id="extraCutlery" type="checkbox">
@@ -87,7 +95,7 @@
           </div>
         </section>
 
-        <section class="step">
+        <section class="step" id="fulfillmentStep">
           <div class="step-heading"><span>5</span><div><h3>Entrega ou retirada?</h3><p>Na entrega, consultamos a taxa e confirmamos o total pelo WhatsApp.</p></div></div>
           <div class="pickup-options">
             <label class="pickup-option" for="pickupStore">
@@ -113,10 +121,15 @@
               </label>
             </div>
           </div>
+        </section>
+
+        <section class="step" id="paymentStep">
+          <div class="step-heading"><span>6</span><div><h3>Forma de pagamento</h3><p>Selecione uma opção para continuar.</p></div></div>
           <div class="payment-fields">
-            <label class="checkout-field" for="paymentMethod">Forma de pagamento
+            <label class="checkout-field" for="paymentMethod">
+              <span>Forma de pagamento</span>
               <select id="paymentMethod" required>
-                <option value="">Selecione uma opção</option>
+                <option value="">Selecione uma forma de pagamento</option>
                 <option value="pix">PIX</option>
                 <option value="cash">Dinheiro</option>
                 <option value="credit">Cartão de crédito</option>
@@ -139,35 +152,34 @@
           </div>
         </section>
 
-        <section class="notes">
+        <section class="notes" id="notesStep">
           <label for="notes">Alguma observação?</label>
           <textarea id="notes" maxlength="180" placeholder="Ex.: colocar morango separado, sem leite em pó..."></textarea>
         </section>
+        <div class="builder-total">Total do açaí: <strong id="currentTotal">R$ 0,00</strong></div>
+        <button id="addToCart" class="builder-add" type="button" disabled>Adicionar ao carrinho</button>
       </div>
 
       <aside class="summary" aria-live="polite">
         <span class="cart-open-float" aria-hidden="true">
           <span>Toque para abrir</span>
         </span>
-        <div class="cart-bar" id="cartToggle" role="button" tabindex="0" aria-expanded="false" aria-label="Abrir sacola">
-          <span class="cart-bar-title">
-            <span class="cart-icon-wrap" aria-hidden="true">
-              <img class="cart-icon" src="img/sacola-de-compras.png" alt="">
+        <div class="cart-bar">
+          <button class="cart-bar-toggle" id="cartToggle" type="button" aria-expanded="false" aria-label="Abrir sacola">
+            <span class="cart-bar-title">
+              <span class="cart-icon-wrap" aria-hidden="true">
+                <img class="cart-icon" src="img/sacola-de-compras.png" alt="">
+              </span>
+              <span class="cart-name">Ver sacola <b id="cartCount">0</b></span>
             </span>
-            <span class="cart-name">Ver sacola <b id="cartCount">0</b></span>
-          </span>
 
-          <div class="cart-summary-meta">
-            <span class="cart-total-pill">
-              <small id="cartTotalLabel">Total</small>
-              <strong id="cartTotal">R$ 0,00</strong>
+            <span class="cart-summary-meta">
+              <span class="cart-total-pill">
+                <small id="cartTotalLabel">Total</small>
+                <strong id="cartTotal">R$ 0,00</strong>
+              </span>
             </span>
-          </div>
-
-          <div class="current-order">
-            <span><small>Seu açaí</small><strong id="currentTotal">R$ 0,00</strong></span>
-            <button id="addToCart" type="button" disabled>Adicionar</button>
-          </div>
+          </button>
 
           <button class="whatsapp whatsapp-quick" data-send-order type="button" id="sendOrderQuick" disabled>
             Finalizar pedido no WhatsApp <span>↗</span>
@@ -197,6 +209,10 @@
     </div>
 
   </main>
+
+  <button class="next-step-floating" id="nextStepButton" type="button" disabled>
+    Próximo <span aria-hidden="true">↓</span>
+  </button>
 
   <div class="toast" id="toast" role="status"><span></span></div>
 

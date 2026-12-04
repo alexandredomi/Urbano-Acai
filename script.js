@@ -26,8 +26,8 @@ function updateBusinessStatus(){
 updateBusinessStatus();
 setInterval(updateBusinessStatus,60000);
 const sizes = [{name:'150 ml',detail:'150 ml',price:12,includedLimit:2,image:'img/tamanhos/150ML.jpeg'},{name:'300 ml',detail:'300 ml',price:17,includedLimit:3,image:'img/tamanhos/300ML.jpeg'},{name:'500 ml',detail:'500 ml',price:25,includedLimit:3,image:'img/tamanhos/500ML.jpeg'},{name:'700 ml',detail:'700 ml',price:32,includedLimit:4,image:'img/tamanhos/700ML.jpeg'},{name:'1,1 L',detail:'1,1 L',price:45,includedLimit:6,image:'img/tamanhos/1,1L.jpeg'}];
-const included = [{name:'Amendoim triturado',image:'img/complementos/Amendoim triturado.jpeg'},{name:'Banana',image:'img/complementos/banana.jpeg'},{name:'Bis ao leite',image:'img/complementos/Bis ao Leite.jpeg'},{name:'Bis branco',image:'img/complementos/Bis Branco.jpeg'},{name:'Creme cookies and cream',image:'img/complementos/creme-cookies-and-cream.jpg'},{name:'Creme de morango',image:'img/complementos/creme de morango.jpeg'},{name:'Farofa de paçoca',image:'img/complementos/Farofa de paçoca.jpeg'},{name:'Granola',image:'img/complementos/Granola classic.jpeg'},{name:'Leite condensado',image:'img/complementos/Leite condensado.jpeg'},{name:'Leite em pó',image:'img/complementos/Leite em pó.jpeg'}];
-const extras = [{name:'Chocoball',price:2.99,image:'img/complementos/Chocoball.jpeg'},{name:'Confete',price:2.99,image:'img/complementos/disquete.jpeg'},{name:'Creme Avelã',price:4.99,image:'img/complementos/creme de avela.jpeg'},{name:'Creme Bueno',price:4.99,image:'img/complementos/CREME BUENO.jpeg'},{name:'Creme de Amendoim',price:4.99,image:'img/complementos/CREME DE AMENDOIN TRITURADO EM PEDAÇOS.jpeg'},{name:'Creme Leitinho',price:4.99,image:'img/complementos/creme leitinho.jpeg'},{name:'Ouro Branco',price:4.99,image:'img/complementos/Ouro Branco.jpeg'},{name:'Ovomaltine',price:3.99,image:'img/complementos/ovomaltine.jpg'},{name:'Stikadinho',price:3.99,image:'img/complementos/Stikadinho.jpeg'}];
+const included = [{name:'Amendoim triturado',image:'img/complementos/Amendoim triturado.jpeg'},{name:'Banana',image:'img/complementos/banana.jpeg'},{name:'Bis ao leite',image:'img/complementos/Bis ao Leite.jpeg'},{name:'Bis branco',image:'img/complementos/Bis Branco.jpeg'},{name:'Creme cookies and cream',image:'img/complementos/CREME COOKIES E CREAM.jpg'},{name:'Creme de morango',image:'img/complementos/creme de morango.jpeg'},{name:'Farofa de paçoca',image:'img/complementos/Farofa de paçoca.jpeg'},{name:'Granola',image:'img/complementos/Granola classic.jpeg'},{name:'Leite condensado',image:'img/complementos/Leite condensado.jpeg'},{name:'Leite em pó',image:'img/complementos/Leite em pó.jpeg'}];
+const extras = [{name:'Chocoball',price:2.99,image:'img/complementos/Chocoball.jpeg'},{name:'Confete',price:2.99,image:'img/complementos/disquete.jpeg'},{name:'Creme Avelã',price:4.99,image:'img/complementos/creme de avela.jpeg'},{name:'Creme Bueno',price:4.99,image:'img/complementos/CREME BUENO.jpeg'},{name:'Creme de Amendoim',price:4.99,image:'img/complementos/CREME DE AMENDOIN TRITURADO EM PEDAÇOS.jpeg'},{name:'Creme Leitinho',price:4.99,image:'img/complementos/creme leitinho.jpeg'},{name:'Ouro Branco',price:4.99,image:'img/complementos/Ouro Branco.jpeg'},{name:'Ovomaltine',price:3.99,image:'img/complementos/Ovomaltine.jpg'},{name:'Stikadinho',price:3.99,image:'img/complementos/Stikadinho.jpeg'}];
 const DEFAULT_MENU_IMAGE='img/sem-imagem.svg';
 const CART_STORAGE_KEY = 'acai-urbano-sacola';
 let selectedSize=null, selectedIncluded=[], selectedExtras=[], cart=[];
@@ -57,6 +57,73 @@ const spoonYesInput=document.querySelector('#spoonYes');
 const spoonNoInput=document.querySelector('#spoonNo');
 const extraCutleryInput=document.querySelector('#extraCutlery');
 const EXTRA_CUTLERY_PRICE=1;
+const workflowSteps=[...document.querySelectorAll('.builder > .step, .builder > .notes')];
+const nextStepButton=document.querySelector('#nextStepButton');
+let scrollAnimationFrame=null;
+function scrollToStep(selector){
+  const step=typeof selector==='string'?document.querySelector(selector):selector;
+  if(!step) return;
+  if(scrollAnimationFrame!==null) cancelAnimationFrame(scrollAnimationFrame);
+  const startY=window.scrollY;
+  const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+  const targetY=Math.min(maxScroll,Math.max(0,startY+step.getBoundingClientRect().top-16));
+  const distance=targetY-startY;
+  if(Math.abs(distance)<2) return;
+  const duration=Math.min(900,Math.max(500,Math.abs(distance)*0.35));
+  const startedAt=performance.now();
+  function animateScroll(timestamp){
+    const progress=Math.min(1,(timestamp-startedAt)/duration);
+    const eased=progress<0.5
+      ?4*progress*progress*progress
+      :1-Math.pow(-2*progress+2,3)/2;
+    window.scrollTo({top:startY+distance*eased,behavior:'instant'});
+    if(progress<1) scrollAnimationFrame=requestAnimationFrame(animateScroll);
+    else scrollAnimationFrame=null;
+  }
+  scrollAnimationFrame=requestAnimationFrame(animateScroll);
+}
+function cancelScrollAnimation(){
+  if(scrollAnimationFrame===null) return;
+  cancelAnimationFrame(scrollAnimationFrame);
+  scrollAnimationFrame=null;
+}
+function getCurrentWorkflowStepIndex(){
+  const topMarker=Math.min(140,window.innerHeight*0.2);
+  if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-4) return workflowSteps.length-1;
+  let currentIndex=0;
+  workflowSteps.forEach((step,index)=>{
+    if(step.getBoundingClientRect().top<=topMarker) currentIndex=index;
+  });
+  return currentIndex;
+}
+function isFulfillmentComplete(){
+  const hasFulfillment=pickupStoreInput.checked||deliveryOptionInput.checked;
+  const hasAddress=!deliveryOptionInput.checked||deliveryAddressInputs.every(input=>input.value.trim());
+  return hasFulfillment&&hasAddress;
+}
+function isPaymentComplete(){
+  const hasPayment=Boolean(paymentMethodInput.value);
+  const hasCashDetails=paymentMethodInput.value!=='cash'||
+    cashChangeChoiceInput.value==='no'||
+    (cashChangeChoiceInput.value==='yes'&&Number(cashChangeAmountInput.value)>0);
+  return hasPayment&&hasCashDetails;
+}
+function isCheckoutComplete(){
+  return isFulfillmentComplete()&&isPaymentComplete();
+}
+function canAdvanceFromStep(index){
+  if(index===0||index===1) return selectedSize!==null;
+  if(index===3) return spoonYesInput.checked||spoonNoInput.checked;
+  if(index===4) return isFulfillmentComplete();
+  if(index===5) return isPaymentComplete();
+  return index<workflowSteps.length-1;
+}
+function updateFloatingNextButton(){
+  const currentIndex=getCurrentWorkflowStepIndex();
+  const cartExpanded=document.querySelector('.summary').classList.contains('expanded');
+  nextStepButton.hidden=(currentIndex>=workflowSteps.length-1&&isCheckoutComplete())||cartExpanded;
+  nextStepButton.disabled=!canAdvanceFromStep(currentIndex);
+}
 function createMenuImage(source,className){
   const image=document.createElement('img');
   image.className=className;
@@ -79,9 +146,32 @@ function updatePaymentFields(){
   cashChangeAmountField.hidden=!isCash||!needsChange;
   cashChangeAmountInput.required=isCash&&needsChange;
 }
-document.querySelectorAll('input[name="fulfillment"]').forEach(input=>input.addEventListener('change',updateFulfillmentFields));
-paymentMethodInput.addEventListener('change',updatePaymentFields);
-cashChangeChoiceInput.addEventListener('change',updatePaymentFields);
+function scrollToNotesIfCheckoutComplete(){
+  if(isCheckoutComplete()) scrollToStep('#notesStep');
+}
+document.querySelectorAll('input[name="fulfillment"]').forEach(input=>input.addEventListener('change',()=>{
+  updateFulfillmentFields();
+  scrollToNotesIfCheckoutComplete();
+  updateFloatingNextButton();
+}));
+paymentMethodInput.addEventListener('change',()=>{
+  updatePaymentFields();
+  scrollToNotesIfCheckoutComplete();
+  updateFloatingNextButton();
+});
+cashChangeChoiceInput.addEventListener('change',()=>{
+  updatePaymentFields();
+  scrollToNotesIfCheckoutComplete();
+  updateFloatingNextButton();
+});
+deliveryAddressInputs.forEach(input=>input.addEventListener('change',()=>{
+  scrollToNotesIfCheckoutComplete();
+  updateFloatingNextButton();
+}));
+cashChangeAmountInput.addEventListener('change',()=>{
+  scrollToNotesIfCheckoutComplete();
+  updateFloatingNextButton();
+});
 function syncIncludedOptions(){
   [...includedRoot.children].forEach(button=>{
     const name=button.dataset.name;
@@ -103,7 +193,18 @@ sizes.forEach((size,i)=>{
   const price=document.createElement('b');
   price.textContent=money(size.price);
   button.append(name,price);
-  button.onclick=()=>{selectedSize=i;const limit=getIncludedLimit();if(selectedIncluded.length>limit){selectedIncluded=selectedIncluded.slice(0,limit);syncIncludedOptions()};[...sizeRoot.children].forEach(x=>x.classList.remove('active'));button.classList.add('active');updateSelectionInfo()};
+  button.onclick=()=>{
+    selectedSize=i;
+    const limit=getIncludedLimit();
+    if(selectedIncluded.length>limit){
+      selectedIncluded=selectedIncluded.slice(0,limit);
+      syncIncludedOptions();
+    }
+    [...sizeRoot.children].forEach(x=>x.classList.remove('active'));
+    button.classList.add('active');
+    updateSelectionInfo();
+    scrollToStep('#includedStep');
+  };
   sizeRoot.append(button);
 });
 function calculateCurrentTotal(){
@@ -117,10 +218,23 @@ function updateSelectionInfo(){
   document.querySelector('#includedCount').textContent=`${selectedIncluded.length}/${includedLimit}`;
   document.querySelector('#extrasCount').textContent=`${selectedExtras.length}`;
   document.querySelector('#currentTotal').textContent=money(calculateCurrentTotal());
-  document.querySelector('#addToCart').disabled=selectedSize===null;
+  document.querySelector('#addToCart').disabled=selectedSize===null||(!spoonYesInput.checked&&!spoonNoInput.checked);
+  updateFloatingNextButton();
 }
-spoonYesInput.addEventListener('change',updateSelectionInfo);
-spoonNoInput.addEventListener('change',updateSelectionInfo);
+function syncCutleryChoices(){
+  document.querySelectorAll('.cutlery-option').forEach(option=>{
+    const input=option.querySelector('input[type="radio"]');
+    option.classList.toggle('active',input.checked);
+  });
+}
+spoonYesInput.addEventListener('change',()=>{
+  syncCutleryChoices();
+  updateSelectionInfo();
+});
+spoonNoInput.addEventListener('change',()=>{
+  syncCutleryChoices();
+  updateSelectionInfo();
+});
 extraCutleryInput.addEventListener('change',updateSelectionInfo);
 function addOption(root,item,type){
   const name=item.name,
@@ -175,6 +289,7 @@ function addOption(root,item,type){
     }
 
     updateSelectionInfo();
+    if(type==='included'&&selectedIncluded.length===getIncludedLimit()) scrollToStep('#extrasStep');
   };
 
   root.append(button);
@@ -182,6 +297,15 @@ function addOption(root,item,type){
 
 included.forEach(item=>addOption(includedRoot,item,'included'));
 extras.forEach(item=>addOption(extrasRoot,item,'extra'));
+nextStepButton.addEventListener('click',()=>{
+  const nextIndex=getCurrentWorkflowStepIndex()+1;
+  if(nextIndex<workflowSteps.length&&canAdvanceFromStep(nextIndex-1)) scrollToStep(workflowSteps[nextIndex]);
+});
+window.addEventListener('wheel',cancelScrollAnimation,{passive:true});
+window.addEventListener('touchstart',cancelScrollAnimation,{passive:true});
+window.addEventListener('scroll',updateFloatingNextButton,{passive:true});
+window.addEventListener('resize',updateFloatingNextButton);
+updateFloatingNextButton();
 function currentOrder(){
   if(selectedSize===null) return null;
   const size=sizes[selectedSize],selectedExtraData=extras.filter(item=>selectedExtras.includes(item.name));
@@ -226,9 +350,10 @@ function resetBuilder(){
   selectedSize=null;
   selectedIncluded=[];
   selectedExtras=[];
-  spoonYesInput.checked=true;
+  spoonYesInput.checked=false;
   spoonNoInput.checked=false;
   extraCutleryInput.checked=false;
+  syncCutleryChoices();
   [...sizeRoot.children,...includedRoot.children,...extrasRoot.children].forEach(button=>button.classList.remove('active'));
   document.querySelector('#notes').value='';
   updateSelectionInfo();
@@ -268,7 +393,18 @@ function validatePayment(){
   }
   return true;
 }
-document.querySelector('#addToCart').onclick=event=>{event.stopPropagation();const order=currentOrder();if(!order){showToast('Escolha o tamanho do seu açaí primeiro.','error');return}if(!validateFulfillment())return;cart.push(order);renderCart();resetBuilder();toggleCart(false);showToast('Açaí adicionado à sua sacola!','success')};
+document.querySelector('#addToCart').onclick=event=>{
+  event.stopPropagation();
+  const order=currentOrder();
+  if(!order){showToast('Escolha o tamanho do seu açaí primeiro.','error');return}
+  if(!validateFulfillment())return;
+  cart.push(order);
+  renderCart();
+  resetBuilder();
+  toggleCart(false);
+  scrollToStep(workflowSteps[0]);
+  showToast('Açaí adicionado à sua sacola!','success');
+};
 document.querySelector('#cartItems').onclick=event=>{const button=event.target.closest('button[data-id]');if(!button)return;event.stopPropagation();const item=cart.find(x=>x.id===button.dataset.id);if(!item)return;if(button.classList.contains('remove'))cart=cart.filter(x=>x.id!==item.id);else if(button.dataset.action==='plus')item.qty++;else if(button.dataset.action==='minus')item.qty>1?item.qty--:cart=cart.filter(x=>x.id!==item.id);renderCart()};
 function applyCoupon(){
   const input=document.querySelector('#couponCode');
@@ -309,15 +445,8 @@ function showToast(message,type='error'){
     toast.classList.remove('show');
   },6000);
 }
-function toggleCart(force){const summary=document.querySelector('.summary'),open=typeof force==='boolean'?force:!summary.classList.contains('expanded');summary.classList.toggle('expanded',open);const toggle=document.querySelector('#cartToggle');toggle.setAttribute('aria-expanded',open);toggle.setAttribute('aria-label',open?'Fechar sacola':'Abrir sacola')}
-document.querySelector('#cartToggle').onclick=event=>{
-  if(event.target.closest('button')) return;
-  toggleCart();
-};
-document.querySelector('#cartToggle').onkeydown=event=>{
-  if(event.target!==event.currentTarget)return;
-  if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCart()}
-};
+function toggleCart(force){const summary=document.querySelector('.summary'),open=typeof force==='boolean'?force:!summary.classList.contains('expanded');summary.classList.toggle('expanded',open);const toggle=document.querySelector('#cartToggle');toggle.setAttribute('aria-expanded',open);toggle.setAttribute('aria-label',open?'Fechar sacola':'Abrir sacola');updateFloatingNextButton()}
+document.querySelector('#cartToggle').onclick=()=>toggleCart();
 document.querySelector('#closeCart').onclick=()=>toggleCart(false);
 document.addEventListener('click',event=>{const summary=document.querySelector('.summary');if(summary.classList.contains('expanded')&&!summary.contains(event.target))toggleCart(false)});
 function handleSendOrder(){
