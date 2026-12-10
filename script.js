@@ -26,7 +26,7 @@ function updateBusinessStatus(){
 updateBusinessStatus();
 setInterval(updateBusinessStatus,60000);
 const sizes = [{name:'150 ml',detail:'150 ml',price:12,includedLimit:2,image:'img/tamanhos/150ML.jpeg'},{name:'300 ml',detail:'300 ml',price:17,includedLimit:3,image:'img/tamanhos/300ML.jpeg'},{name:'500 ml',detail:'500 ml',price:25,includedLimit:3,image:'img/tamanhos/500ML.jpeg'},{name:'700 ml',detail:'700 ml',price:32,includedLimit:4,image:'img/tamanhos/700ML.jpeg'},{name:'1,1 L',detail:'1,1 L',price:45,includedLimit:6,image:'img/tamanhos/1,1L.jpeg'}];
-const included = [{name:'Amendoim triturado',image:'img/complementos/Amendoim triturado.jpeg'},{name:'Banana',image:'img/complementos/banana.jpeg'},{name:'Bis ao leite',image:'img/complementos/Bis ao Leite.jpeg'},{name:'Bis branco',image:'img/complementos/Bis Branco.jpeg'},{name:'Cookies triturados chocolate',image:'img/complementos/Cookies triturados chocolate.jpeg'},{name:'Creme cookies and cream',image:'img/complementos/CREME COOKIES E CREAM.jpg'},{name:'Creme de Amendoim',image:'img/complementos/CREME DE AMENDOIN TRITURADO EM PEDAÇOS.jpeg'},{name:'Creme de morango',image:'img/complementos/creme de morango.jpeg'},{name:'Farofa de paçoca',image:'img/complementos/Farofa de paçoca.jpeg'},{name:'Granola',image:'img/complementos/Granola classic.jpeg'},{name:'Leite condensado',image:'img/complementos/Leite condensado.jpeg'},{name:'Leite em pó',image:'img/complementos/Leite em pó.jpeg'},{name:'Morango',image:'img/complementos/Morango.jpeg'},{name:'Sucrilhos Snow Flakes',image:'img/complementos/Sucrilhos snow flakes.jpeg'}];
+const included = [{name:'Amendoim triturado',image:'img/complementos/Amendoim triturado.jpeg'},{name:'Banana',image:'img/complementos/banana.jpeg'},{name:'Bis ao leite',image:'img/complementos/Bis ao Leite.jpeg',unavailable:true},{name:'Bis branco',image:'img/complementos/Bis Branco.jpeg',unavailable:true},{name:'Cookies triturados chocolate',image:'img/complementos/Cookies triturados chocolate.jpeg'},{name:'Creme cookies and cream',image:'img/complementos/CREME COOKIES E CREAM.jpg'},{name:'Creme de Amendoim',image:'img/complementos/CREME DE AMENDOIN TRITURADO EM PEDAÇOS.jpeg'},{name:'Creme de morango',image:'img/complementos/creme de morango.jpeg'},{name:'Farofa de paçoca',image:'img/complementos/Farofa de paçoca.jpeg'},{name:'Granola',image:'img/complementos/Granola classic.jpeg'},{name:'Leite condensado',image:'img/complementos/Leite condensado.jpeg'},{name:'Leite em pó',image:'img/complementos/Leite em pó.jpeg'},{name:'Morango',image:'img/complementos/Morango.jpeg'},{name:'Sucrilhos Snow Flakes',image:'img/complementos/Sucrilhos snow flakes.jpeg'}];
 const extras = [{name:'Chocoball',price:2.99,image:'img/complementos/Chocoball.jpeg'},{name:'Confete',price:2.99,image:'img/complementos/disquete.jpeg'},{name:'Creme Avelã',price:4.99,image:'img/complementos/creme de avela.jpeg'},{name:'Creme Bueno',price:4.99,image:'img/complementos/CREME BUENO.jpeg'},{name:'Creme Leitinho',price:4.99,image:'img/complementos/creme leitinho.jpeg'},{name:'Ouro Branco',price:4.99,image:'img/complementos/Ouro Branco.jpeg'},{name:'Ovomaltine',price:3.99,image:'img/complementos/Ovomaltine.jpg'},{name:'Stikadinho',price:3.99,image:'img/complementos/Stikadinho.jpeg'}];
 const DEFAULT_MENU_IMAGE='img/sem-imagem.svg';
 const CART_STORAGE_KEY = 'acai-urbano-sacola';
@@ -34,6 +34,12 @@ let selectedSize=null, selectedIncluded=[], selectedExtras=[], cart=[];
 let appliedCoupon=null;
 const VALID_COUPONS = { MANU10: 10, LARA10: 10, CRIS10: 10 };
 try { cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY)) || []; } catch { cart = []; }
+const UNAVAILABLE_INCLUDED=new Set(['Bis ao leite','Bis branco']);
+selectedIncluded=[];
+cart=cart.map(item=>{
+  if(!Array.isArray(item.included)) return item;
+  return {...item,included:item.included.filter(name=>!UNAVAILABLE_INCLUDED.has(name))};
+}).filter(item=>item&&item.name);
 const money=value=>value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function calculateCartTotals(){
   const subtotal=cart.reduce((sum,item)=>sum+item.price*item.qty,0);
@@ -133,6 +139,9 @@ function createMenuImage(source,className){
   return image;
 }
 function updateFulfillmentFields(){
+  if(deliveryOptionInput.disabled&&deliveryOptionInput.checked){
+    deliveryOptionInput.checked=false;
+  }
   const isDelivery=deliveryOptionInput.checked;
   deliveryFields.hidden=!isDelivery;
   deliveryAddressInputs.forEach(input=>input.required=isDelivery);
@@ -243,12 +252,16 @@ function addOption(root,item,type){
   button.type='button';
   button.className='option';
   button.dataset.name=name;
+  if(item.unavailable){
+    button.disabled=true;
+    button.classList.add('option-unavailable');
+  }
   const main=document.createElement('span');
   main.className='option-main';
   main.append(createMenuImage(item.image,'menu-illustration option-illustration'));
   const label=document.createElement('span');
   label.className='option-name';
-  label.textContent=name;
+  label.textContent=item.unavailable?`${name} — indisponível`:name;
   main.append(label);
   button.append(main);
   if(price){
@@ -359,6 +372,9 @@ function resetBuilder(){
   updateSelectionInfo();
 }
 function validateFulfillment(){
+  if(deliveryOptionInput.checked&&deliveryOptionInput.disabled){
+    deliveryOptionInput.checked=false;
+  }
   if(!pickupStoreInput.checked&&!deliveryOptionInput.checked){
     showToast('Escolha entre entrega e retirada na loja.','error');
     return false;

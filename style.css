@@ -505,6 +505,13 @@ button { -webkit-tap-highlight-color: transparent; }
 
 .option.active .check { border-color: var(--purple); background: var(--purple); }
 .option small { color: #8a4e96; font-weight: 700; }
+.option-unavailable {
+  opacity: .58;
+  cursor: not-allowed;
+  background: #f4f1f5;
+  filter: grayscale(.35);
+}
+.option-unavailable:hover { border-color: var(--line); }
 
 .notes { 
   padding-bottom: 25px;
