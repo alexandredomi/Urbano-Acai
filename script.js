@@ -41,6 +41,46 @@ cart=cart.map(item=>{
   return {...item,included:item.included.filter(name=>!UNAVAILABLE_INCLUDED.has(name))};
 }).filter(item=>item&&item.name);
 const money=value=>value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,char=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+}[char]));
+function renderOrderPreview(){
+  const preview=document.querySelector('#orderPreview');
+  const toggle=document.querySelector('#orderPreviewToggle');
+  if(!preview||!toggle) return;
+  toggle.disabled=!cart.length;
+  if(!cart.length){
+    preview.hidden=true;
+    toggle.setAttribute('aria-expanded','false');
+    toggle.querySelector('b').textContent='↓';
+    preview.innerHTML='';
+    return;
+  }
+  const totals=calculateCartTotals();
+  const quantity=cart.reduce((sum,item)=>sum+item.qty,0);
+  const isDelivery=deliveryOptionInput.checked;
+  const paymentLabels={pix:'PIX',cash:'Dinheiro',credit:'Cartão de crédito',debit:'Cartão de débito'};
+  const payment=paymentLabels[paymentMethodInput.value]||'Não selecionado';
+  const items=cart.map((item,index)=>{
+    const details=[
+      item.included.length?`<span><b>Grátis:</b> ${escapeHTML(item.included.join(', '))}</span>`:'',
+      item.extras.length?`<span><b>Extras:</b> ${escapeHTML(item.extras.map(extra=>extra.name).join(', '))}</span>`:'',
+      typeof item.spoon==='boolean'?`<span><b>Colher:</b> ${item.spoon?'Sim':'Não'}</span>`:'',
+      item.extraCutlery?`<span><b>Extra:</b> Colher + guardanapo (${money(EXTRA_CUTLERY_PRICE)})</span>`:'',
+      item.note?`<span><b>Observação:</b> ${escapeHTML(item.note)}</span>`:''
+    ].join('');
+    return `<div class="preview-item">
+      <span class="preview-item-number">${index+1}</span>
+      <div class="preview-item-name"><strong>${escapeHTML(item.qty)}x ${escapeHTML(item.name)}</strong><small>${escapeHTML(item.detail)}</small><div class="preview-detail-list">${details}</div></div>
+      <strong class="preview-item-price">${money(item.price*item.qty)}</strong>
+    </div>`;
+  }).join('');
+  preview.innerHTML=`<div class="preview-header"><strong>🍨 Pedido de açaí</strong><small>${quantity} ${quantity===1?'item':'itens'} • ${isDelivery?'Entrega':'Retirada na loja'}</small></div>
+    <div class="preview-section"><div class="preview-section-title">Itens</div>${items}</div>
+    <div class="preview-section"><div class="preview-section-title">Recebimento</div><div class="preview-row"><span>Tipo</span><strong>${isDelivery?'Entrega':'Retirada no local'}</strong></div></div>
+    <div class="preview-section"><div class="preview-section-title">Pagamento</div><div class="preview-row"><span>Forma</span><strong>${escapeHTML(payment)}</strong></div></div>
+    <div class="preview-section"><div class="preview-row"><span>Total</span><strong>${money(totals.total)}</strong></div></div>`;
+}
 function calculateCartTotals(){
   const subtotal=cart.reduce((sum,item)=>sum+item.price*item.qty,0);
   const discount=appliedCoupon
@@ -146,6 +186,8 @@ function updateFulfillmentFields(){
   deliveryFields.hidden=!isDelivery;
   deliveryAddressInputs.forEach(input=>input.required=isDelivery);
   document.querySelector('#cartTotalLabel').textContent=isDelivery?'Subtotal':'Total';
+  renderOrderPreview();
+  updateSelectionInfo();
 }
 function updatePaymentFields(){
   const isCash=paymentMethodInput.value==='cash';
@@ -154,6 +196,8 @@ function updatePaymentFields(){
   cashChangeChoiceInput.required=isCash;
   cashChangeAmountField.hidden=!isCash||!needsChange;
   cashChangeAmountInput.required=isCash&&needsChange;
+  renderOrderPreview();
+  updateSelectionInfo();
 }
 function scrollToNotesIfCheckoutComplete(){
   if(isCheckoutComplete()) scrollToStep('#notesStep');
@@ -227,7 +271,11 @@ function updateSelectionInfo(){
   document.querySelector('#includedCount').textContent=`${selectedIncluded.length}/${includedLimit}`;
   document.querySelector('#extrasCount').textContent=`${selectedExtras.length}`;
   document.querySelector('#currentTotal').textContent=money(calculateCurrentTotal());
-  document.querySelector('#addToCart').disabled=selectedSize===null||(!spoonYesInput.checked&&!spoonNoInput.checked);
+  const complete=selectedSize!==null &&
+    (spoonYesInput.checked||spoonNoInput.checked) &&
+    isFulfillmentComplete() &&
+    isPaymentComplete();
+  document.querySelector('#addToCart').setAttribute('aria-disabled',String(!complete));
   updateFloatingNextButton();
 }
 function syncCutleryChoices(){
@@ -353,6 +401,7 @@ function renderCart(){
   const disabled=!cart.length;
   quickButton.disabled=disabled;
   expandedButton.disabled=disabled;
+  renderOrderPreview();
   if(!cart.length){
     root.innerHTML='<p class="empty">Sua sacola está vazia.<br>Monte um açaí e adicione aqui.</p>';
     return;
@@ -409,16 +458,103 @@ function validatePayment(){
   }
   return true;
 }
+function validateBuilderSelection(){
+  if(selectedSize===null){
+    showToast('Escolha o tamanho do seu açaí.');
+    scrollToStep('#sizes');
+    return false;
+  }
+
+  if(!spoonYesInput.checked&&!spoonNoInput.checked){
+    showToast('Informe se deseja colher ou não.');
+    scrollToStep('#cutleryStep');
+    return false;
+  }
+
+  if(!validateFulfillment()) return false;
+  if(!validatePayment()) return false;
+  return true;
+}
+
+function animateProductToCart(){
+  const cartTarget=document.querySelector('.cart-icon-wrap');
+  const sourceImage=sizeRoot.children[selectedSize]?.querySelector('.size-illustration');
+  const launchButton=document.querySelector('#addToCart');
+  if(!cartTarget) return Promise.resolve();
+
+  const sourceRect=(sourceImage||launchButton)?.getBoundingClientRect();
+  const targetRect=cartTarget.getBoundingClientRect();
+  if(!sourceRect||!sourceRect.width||!targetRect.width) return Promise.resolve();
+
+  const startSize=68;
+  const clone=document.createElement('img');
+  clone.className='fly-to-cart';
+  clone.src=sourceImage?.src||launchButton?.querySelector('img')?.src||'img/sem-imagem.svg';
+  clone.alt='';
+  clone.style.left=`${sourceRect.left+(sourceRect.width-startSize)/2}px`;
+  clone.style.top=`${sourceRect.top+(sourceRect.height-startSize)/2}px`;
+  clone.style.width=`${startSize}px`;
+  clone.style.height=`${startSize}px`;
+  if(typeof clone.animate !== 'function'){
+    clone.remove();
+    cartTarget.classList.remove('cart-bump');
+    void cartTarget.offsetWidth;
+    cartTarget.classList.add('cart-bump');
+    setTimeout(()=>cartTarget.classList.remove('cart-bump'),420);
+    return Promise.resolve();
+  }
+  document.body.append(clone);
+
+  const startX=sourceRect.left+(sourceRect.width/2);
+  const startY=sourceRect.top+(sourceRect.height/2);
+  const endX=targetRect.left+(targetRect.width/2);
+  const endY=targetRect.top+(targetRect.height/2);
+  const deltaX=endX-startX;
+  const deltaY=endY-startY;
+  const arcHeight=Math.min(220,Math.max(140,Math.abs(deltaY)*0.45));
+
+  let animation;
+  try{
+    animation=clone.animate([
+      {transform:'translate(0, 0) scale(.55) rotate(-12deg)',opacity:0,offset:0},
+      {transform:'translate(0, -20px) scale(1.16) rotate(5deg)',opacity:1,offset:.14},
+      {transform:`translate(${deltaX*.42}px, ${deltaY*.42-arcHeight}px) scale(1) rotate(-10deg)`,opacity:1,offset:.52},
+      {transform:`translate(${deltaX*.82}px, ${deltaY*.82-arcHeight*.28}px) scale(.68) rotate(12deg)`,opacity:.92,offset:.82},
+      {transform:`translate(${deltaX}px, ${deltaY}px) scale(.08) rotate(22deg)`,opacity:0,offset:1}
+    ],{
+      duration:1050,
+      easing:'cubic-bezier(.16,.76,.24,1)',
+      fill:'forwards'
+    });
+  }catch{
+    clone.remove();
+    cartTarget.classList.remove('cart-bump');
+    void cartTarget.offsetWidth;
+    cartTarget.classList.add('cart-bump');
+    setTimeout(()=>cartTarget.classList.remove('cart-bump'),420);
+    return Promise.resolve();
+  }
+
+  return animation.finished.then(()=>{
+    clone.remove();
+    cartTarget.classList.remove('cart-bump');
+    void cartTarget.offsetWidth;
+    cartTarget.classList.add('cart-bump');
+    setTimeout(()=>cartTarget.classList.remove('cart-bump'),420);
+  }).catch(()=>clone.remove());
+}
+
 document.querySelector('#addToCart').onclick=event=>{
   event.stopPropagation();
+  if(!validateBuilderSelection()) return;
   const order=currentOrder();
-  if(!order){showToast('Escolha o tamanho do seu açaí primeiro.','error');return}
-  if(!validateFulfillment())return;
+  if(!order) return;
   cart.push(order);
   renderCart();
+  const flight=animateProductToCart();
   resetBuilder();
   toggleCart(false);
-  scrollToStep(workflowSteps[0]);
+  flight.then(()=>scrollToStep(workflowSteps[0]));
   showToast('Açaí adicionado à sua sacola!','success');
 };
 document.querySelector('#cartItems').onclick=event=>{const button=event.target.closest('button[data-id]');if(!button)return;event.stopPropagation();const item=cart.find(x=>x.id===button.dataset.id);if(!item)return;if(button.classList.contains('remove'))cart=cart.filter(x=>x.id!==item.id);else if(button.dataset.action==='plus')item.qty++;else if(button.dataset.action==='minus')item.qty>1?item.qty--:cart=cart.filter(x=>x.id!==item.id);renderCart()};
@@ -477,24 +613,27 @@ function handleSendOrder(){
   const quantity=cart.reduce((sum,item)=>sum+item.qty,0);
   const orderCode=`${String(now.getDate()).padStart(2,'0')}${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getTime()).slice(-4)}`;
   const date=now.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
-  const divider='────────────────────────';
+  const divider='━━━━━━━━━━━━━━━━━━━━';
   const lines=cart.map((item,index)=>{
     const details=[
-      `${index+1}. ${item.qty}x ${item.name.toUpperCase()} — ${money(item.price*item.qty)}`,
-      `   ${item.detail}`,
-      item.included.length?`   GRÁTIS: ${item.included.join(', ')}`:'',
-      item.extras.length?`   EXTRAS: ${item.extras.map(x=>x.name).join(', ')}`:'',
-      typeof item.spoon==='boolean'?`   COLHER: ${item.spoon?'SIM':'NÃO'}`:'',
-      item.extraCutlery?`   EXTRA: COLHER + GUARDANAPO (${money(EXTRA_CUTLERY_PRICE)})`:'',
-      item.note?`   OBS: ${item.note}`:''
+      `${index+1}️⃣ *${item.qty}x ${item.name.toUpperCase()}*`,
+      `   • Tamanho: ${item.detail}`,
+      item.included.length?`   • Complementos grátis: ${item.included.join(', ')}`:'',
+      item.extras.length?`   • Extras: ${item.extras.map(x=>x.name).join(', ')}`:'',
+      typeof item.spoon==='boolean'?`   • Colher: ${item.spoon?'Sim':'Não'}`:'',
+      item.extraCutlery?`   • Extra: Colher + guardanapo (${money(EXTRA_CUTLERY_PRICE)})`:'',
+      item.note?`   • Observação: ${item.note}`:'',
+      `   *Subtotal do item: ${money(item.price*item.qty)}*`
     ].filter(Boolean);
     return details.join('\n');
-  }).join(`\n${divider}\n`);
+  }).join(`\n\n${divider}\n\n`);
   const isDelivery=deliveryOptionInput.checked;
   const paymentLabels={pix:'PIX',cash:'Dinheiro',credit:'Cartão de crédito',debit:'Cartão de débito'};
   const address=deliveryAddressInputs.map(input=>input.value.trim()).join(', ');
   const paymentDetails=paymentMethodInput.value==='cash'&&cashChangeChoiceInput.value==='yes'
-    ? `DINHEIRO — TROCO PARA: ${money(Number(cashChangeAmountInput.value))}`
+    ? `DINHEIRO\n   • Troco para: ${money(Number(cashChangeAmountInput.value))}`
+    : paymentMethodInput.value==='cash'
+    ? 'DINHEIRO\n   • Não precisa de troco'
     : paymentLabels[paymentMethodInput.value];
   const destination=isDelivery
     ? `ENDEREÇO DE ENTREGA: ${address}`
@@ -503,19 +642,19 @@ function handleSendOrder(){
     ? `DESCONTO (${appliedCoupon} — ${VALID_COUPONS[appliedCoupon]}%): - ${money(discount)}\n`
     : '';
   const totals=isDelivery
-    ? `SUBTOTAL DOS PRODUTOS: ${money(total)}\n${discountLine}${appliedCoupon?'SUBTOTAL COM DESCONTO: '+money(finalTotal)+'\n':''}TAXA DE ENTREGA: A CONSULTAR\nTOTAL FINAL: A CONFIRMAR PELO WHATSAPP`
-    : `SUBTOTAL DOS PRODUTOS: ${money(total)}\n${discountLine}TOTAL: ${money(finalTotal)}`;
+    ? `• Subtotal dos produtos: ${money(total)}\n${discountLine?`• ${discountLine.trim()}\n`:''}${appliedCoupon?`• Subtotal com desconto: ${money(finalTotal)}\n`:''}• Taxa de entrega: _a consultar_\n• Total final: _confirmar no WhatsApp_`
+    : `• Subtotal dos produtos: ${money(total)}\n${discountLine?`• ${discountLine.trim()}\n`:''}• *TOTAL: ${money(finalTotal)}*`;
   const paymentFollowUp=paymentMethodInput.value==='pix'
     ? 'Após confirmar o total, enviar a chave PIX pelo WhatsApp.'
     : 'A loja confirmará o pedido pelo WhatsApp.';
   const deliveryFollowUp=isDelivery
     ? 'Aguardamos a consulta da taxa de entrega e a confirmação do total final.'
     : '';
-  const message=`*AÇAÍ URBANO — NOVO PEDIDO*\n\n\`\`\`\nPEDIDO #${orderCode}\n${date}\n${divider}\nTIPO: ${isDelivery?'ENTREGA':'RETIRADA NO LOCAL'}\n${destination}\nPAGAMENTO: ${paymentDetails}\n${divider}\n${lines}\n${divider}\nITENS: ${quantity}\n${totals}\n${divider}\n\`\`\`\n${deliveryFollowUp?`*${deliveryFollowUp}*\n`:''}*${paymentFollowUp}*`;
+  const message=`🍨 *AÇAÍ URBANO*\n*NOVO PEDIDO — #${orderCode}*\n_${date}_\n\n${divider}\n*📦 RECEBIMENTO*\n${divider}\n• Tipo: *${isDelivery?'ENTREGA':'RETIRADA NA LOJA'}*\n• ${destination}\n\n${divider}\n*💳 PAGAMENTO*\n${divider}\n${paymentDetails}\n\n${divider}\n*🛍️ ITENS (${quantity})*\n${divider}\n${lines}\n\n${divider}\n*💰 VALORES*\n${divider}\n${totals}\n\n${divider}\n${deliveryFollowUp?`_${deliveryFollowUp}_\n\n`:''}_${paymentFollowUp}_`;
 
   cart=[];
   localStorage.removeItem(CART_STORAGE_KEY);
-  document.querySelectorAll('input[name="fulfillment"]').forEach(input=>input.checked=false);
+  document.querySelectorAll('input[name="fulfillment"]').forEach(input=>input.checked=input.value==='pickup');
   deliveryAddressInputs.forEach(input=>input.value='');
   paymentMethodInput.value='';
   cashChangeChoiceInput.value='';
@@ -571,6 +710,17 @@ document.addEventListener('keydown',event=>{
     handleSendOrder();
   };
 });
+const orderPreviewToggle=document.querySelector('#orderPreviewToggle');
+if(orderPreviewToggle){
+  orderPreviewToggle.addEventListener('click',()=>{
+    if(orderPreviewToggle.disabled) return;
+    const preview=document.querySelector('#orderPreview');
+    const expanded=orderPreviewToggle.getAttribute('aria-expanded')==='true';
+    orderPreviewToggle.setAttribute('aria-expanded',String(!expanded));
+    orderPreviewToggle.querySelector('b').textContent=expanded?'↓':'↑';
+    preview.hidden=expanded;
+  });
+}
 updateFulfillmentFields();
 updatePaymentFields();
 updateSelectionInfo();renderCart();

@@ -157,7 +157,7 @@
           <textarea id="notes" maxlength="180" placeholder="Ex.: colocar morango separado, sem leite em pó..."></textarea>
         </section>
         <div class="builder-total">Total do açaí: <strong id="currentTotal">R$ 0,00</strong></div>
-        <button id="addToCart" class="builder-add" type="button" disabled>Adicionar ao carrinho</button>
+        <button id="addToCart" class="builder-add" type="button" aria-disabled="true">Adicionar ao carrinho</button>
       </div>
 
       <aside class="summary" aria-live="polite">
@@ -202,6 +202,10 @@
               <div class="cart-final-total"><span>Total</span><strong id="cartFinalTotal">R$ 0,00</strong></div>
             </div>
           </div>
+          <button class="order-preview-toggle" id="orderPreviewToggle" type="button" aria-expanded="false" aria-controls="orderPreview">
+            <span>Visualizar pedido</span><b aria-hidden="true">↓</b>
+          </button>
+          <div class="order-preview" id="orderPreview" hidden></div>
           <p class="pickup-note">Escolha entrega ou retirada e a forma de pagamento antes de finalizar.</p>
           <button class="whatsapp" data-send-order id="sendOrder" type="button">Finalizar pedido no WhatsApp <span>↗</span></button>
         </div>

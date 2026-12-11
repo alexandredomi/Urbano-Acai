@@ -706,7 +706,11 @@ button { -webkit-tap-highlight-color: transparent; }
 
 .builder-add:hover { filter: brightness(1.08); }
 .builder-add span { margin-left: 7px; font-size: 22px; vertical-align: -2px; }
-.builder-add:disabled { cursor: not-allowed; background: #c8c2ca; box-shadow: none; }
+.builder-add[aria-disabled="true"] {
+  cursor: pointer;
+  background: #c8c2ca;
+  box-shadow: none;
+}
 
 /* =========================================================
    SACOLA FIXA
@@ -876,6 +880,33 @@ button { -webkit-tap-highlight-color: transparent; }
   height: 23px;
   object-fit: contain;
   filter: brightness(0) invert(1);
+}
+.fly-to-cart {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  border: 4px solid #fff;
+  border-radius: 18px;
+  object-fit: cover;
+  pointer-events: none;
+  box-shadow: 0 12px 30px #4c126966, 0 0 0 5px #fff8, 0 0 24px #dca4eb;
+  will-change: transform, opacity, filter;
+}
+.cart-icon-wrap.cart-bump {
+  animation: cart-bump .55s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes cart-bump {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(1.35) rotate(-8deg); }
+  55% { transform: scale(.88) rotate(5deg); }
+  78% { transform: scale(1.12) rotate(-2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cart-icon-wrap.cart-bump { animation: cart-bump-reduced .2s ease-out; }
+}
+@keyframes cart-bump-reduced {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
 }
 
 .cart-name {
@@ -1161,6 +1192,71 @@ button { -webkit-tap-highlight-color: transparent; }
 .whatsapp:disabled { background: #bfb7c2; cursor: not-allowed; }
 .whatsapp span { margin-left: 8px; font-size: 19px; }
 .pickup-note { margin: 9px 0 0; color: #8c7f91; font-size: 11px; text-align: center; }
+.order-preview-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #dfd3e3;
+  border-radius: 8px;
+  color: var(--purple);
+  background: #faf6fb;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+}
+.order-preview-toggle b { transition: transform .2s; }
+.order-preview-toggle[aria-expanded="true"] b { transform: rotate(180deg); }
+.order-preview-toggle:disabled { opacity: .55; cursor: not-allowed; }
+.order-preview {
+  max-height: 280px;
+  margin-top: 8px;
+  overflow: auto;
+  border: 1px solid #e7dcea;
+  border-radius: 10px;
+  background: #fff;
+}
+.preview-header {
+  padding: 11px 12px;
+  border-radius: 9px 9px 0 0;
+  color: #fff;
+  background: var(--purple);
+}
+.preview-header strong { display: block; font-size: 14px; }
+.preview-header small { display: block; margin-top: 2px; opacity: .82; }
+.preview-section { padding: 10px 12px; border-bottom: 1px dashed #dfd3e3; }
+.preview-section:last-child { border-bottom: 0; }
+.preview-section-title {
+  margin-bottom: 6px;
+  color: #7d5687;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.preview-item { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; }
+.preview-item + .preview-item { margin-top: 8px; padding-top: 8px; border-top: 1px solid #f0eaf2; }
+.preview-item-number {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--purple);
+  font-size: 11px;
+  font-weight: 900;
+}
+.preview-item-name strong { display: block; color: #302235; font-size: 12px; }
+.preview-item-name small { display: block; margin-top: 2px; color: #817487; font-size: 11px; }
+.preview-item-price { color: var(--purple); font-size: 12px; font-weight: 900; white-space: nowrap; }
+.preview-detail-list { margin-top: 5px; color: #514754; font-size: 11px; line-height: 1.45; }
+.preview-detail-list span { display: block; }
+.preview-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; font-size: 12px; }
+.preview-row strong { text-align: right; }
 
 /* =========================================================
    RODAPÉ E AVISOS
